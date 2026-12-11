@@ -10,7 +10,6 @@ CLI_DIR = BASE_DIR / "cli_agent"
 OUT_DIR = BASE_DIR / "out"
 sys.path.insert(0, str(CLI_DIR))
 
-# Pastikan variabel GEMINI_API_KEY / GOOGLE_API_KEY saling terisi jika salah satu diset di GitHub Secrets
 if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_API_KEY"):
     os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
 if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GEMINI_API_KEYS"):
@@ -91,6 +90,9 @@ def main():
     agent1 = studio.ScriptwriterAgent(llm_client, replacer)
     agent2 = _call_dynamic(
         studio.AudioSyncAgent,
+        voice_cfg=voice_cfg,
+        speed_cfg=speed_cfg,
+        pause_cfg=pause_cfg,
         voice_id=voice_cfg.get("id", "id-ID-ArdiNeural"),
         rate=speed_cfg.get("rate", "+0%"),
         pause_sec=pause_cfg.get("seconds", 0.7),
@@ -120,6 +122,9 @@ def main():
         agent2.run,
         script_data=script_data,
         duration_cfg=duration_cfg,
+        voice_cfg=voice_cfg,
+        speed_cfg=speed_cfg,
+        pause_cfg=pause_cfg,
     )
 
     if has_storyboard:
