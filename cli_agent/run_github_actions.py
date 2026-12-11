@@ -10,6 +10,13 @@ CLI_DIR = BASE_DIR / "cli_agent"
 OUT_DIR = BASE_DIR / "out"
 sys.path.insert(0, str(CLI_DIR))
 
+# Pastikan variabel GEMINI_API_KEY / GOOGLE_API_KEY saling terisi jika salah satu diset di GitHub Secrets
+if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_API_KEY"):
+    os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
+if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GEMINI_API_KEYS"):
+    first_key = os.environ["GEMINI_API_KEYS"].split(",")[0].strip()
+    os.environ["GEMINI_API_KEY"] = first_key
+
 import main_autovisual as studio
 
 
@@ -20,6 +27,17 @@ def _call_dynamic(func, **available_kwargs):
         return func(**available_kwargs)
     filtered = {k: v for k, v in available_kwargs.items() if k in params}
     return func(**filtered)
+
+
+def _init_llm_client():
+    if hasattr(studio, "FreeLLMRouter"):
+        return studio.FreeLLMRouter()
+    if hasattr(studio, "GeminiClient"):
+        return studio.GeminiClient()
+    if hasattr(studio, "genai"):
+        api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        return studio.genai.Client(api_key=api_key)
+    raise RuntimeError("Client AI (FreeLLMRouter / GeminiClient / genai) tidak ditemukan di main_autovisual.py")
 
 
 def main():
@@ -67,7 +85,7 @@ def main():
     print(f"Suara   : {voice_cfg.get('id')}")
     print(f"Output  : {output_filename}")
 
-    llm_client = studio.FreeLLMRouter()
+    llm_client = _init_llm_client()
     replacer = studio.TextReplacer(CLI_DIR / "replaces_text.json")
 
     agent1 = studio.ScriptwriterAgent(llm_client, replacer)

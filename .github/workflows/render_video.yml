@@ -1,0 +1,110 @@
+name: AI Remotion Auto-Video Studio
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topik Video atau Naskah Lengkap'
+        required: true
+        type: string
+      mode:
+        description: 'Mode Input (1=AI Auto-Generate Topik, 2=Custom Script)'
+        required: true
+        default: '1'
+        type: choice
+        options:
+          - '1'
+          - '2'
+      duration:
+        description: 'Durasi (1=30s, 2=60s, 3=90s, 4=120s, 5=150s)'
+        required: true
+        default: '1'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
+      niche:
+        description: 'Nomor Niche (1-17)'
+        required: true
+        default: '1'
+        type: string
+      voice:
+        description: 'Suara Narator (1=Pria Ardi, 2=Wanita Gadis)'
+        required: true
+        default: '1'
+        type: choice
+        options:
+          - '1'
+          - '2'
+      speed:
+        description: 'Kecepatan Bicara (1=Lambat, 2=Normal, 3=Agak Cepat, 4=Cepat)'
+        required: true
+        default: '2'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+      pause:
+        description: 'Jeda Hening (1=0.25s, 2=0.5s, 3=0.7s, 4=1.0s)'
+        required: true
+        default: '3'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+      visual_mode:
+        description: 'Mode Visual (1=Preset Niche, 2=Random Curated, 3=Full Random)'
+        required: true
+        default: '2'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg, Node Packages & Python Libraries
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          npm install
+          pip install -r requirements.txt
+
+      - name: Run 7-Agency Remotion Studio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          OPENROUTER_API_KEYS: ${{ secrets.OPENROUTER_API_KEYS }}
+        run: |
+          python cli_agent/run_github_actions.py --mode "${{ inputs.mode }}" --topic "${{ inputs.topic }}" --duration "${{ inputs.duration }}" --niche "${{ inputs.niche }}" --voice "${{ inputs.voice }}" --speed "${{ inputs.speed }}" --pause "${{ inputs.pause }}" --visual_mode "${{ inputs.visual_mode }}"
+
+      - name: Upload Hasil Video MP4 & Metadata CSV/TXT
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-video-remotion
+          path: out/
+          retention-days: 30
