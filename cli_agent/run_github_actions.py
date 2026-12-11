@@ -79,7 +79,7 @@ def main():
     output_filename = f"{safe_slug}_{duration_cfg.get('seconds', 30)}s.mp4"
     out_video_path = OUT_DIR / output_filename
 
-    print(f"=== MEMULAI RENDER GITHUB ACTIONS ===")
+    print(f"=== MEMULAI RENDER GITHUB ACTIONS (v2) ===")
     print(f"Topik   : {clean_input[:60]}")
     print(f"Durasi  : {duration_cfg.get('label', duration_cfg.get('seconds'))}")
     print(f"Niche   : {niche_cfg.get('name')}")
@@ -111,7 +111,6 @@ def main():
     agent_qa = studio.RenderQAAgent(agent_coder)
     agent_meta = studio.ViralMetadataAgent(llm_client)
 
-    # Alias lengkap untuk berbagai versi penamaan parameter di main_autovisual.py
     common_kwargs = {
         "script_data": None,
         "duration_cfg": duration_cfg,
