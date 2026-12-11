@@ -1,0 +1,11 @@
+node_modules/
+venv/
+.venv/
+__pycache__/
+.env
+*.bat
+out/*.mp4
+public/*.mp3
+public/*.svg
+public/*.png
+public/*.jpg
