@@ -1,0 +1,6 @@
+python-dotenv
+edge-tts
+gTTS
+rich
+mutagen
+requests
