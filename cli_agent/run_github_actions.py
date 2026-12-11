@@ -65,6 +65,8 @@ def main():
 
     if hasattr(studio, "select_visual_style"):
         visual_cfg = studio.select_visual_style(niche_cfg, args.visual_mode)
+    elif hasattr(studio, "pick_visual_style"):
+        visual_cfg = studio.pick_visual_style(niche_cfg, args.visual_mode)
     else:
         visual_cfg = niche_cfg
 
@@ -109,57 +111,61 @@ def main():
     agent_qa = studio.RenderQAAgent(agent_coder)
     agent_meta = studio.ViralMetadataAgent(llm_client)
 
+    # Alias lengkap untuk berbagai versi penamaan parameter di main_autovisual.py
+    common_kwargs = {
+        "script_data": None,
+        "duration_cfg": duration_cfg,
+        "niche_cfg": niche_cfg,
+        "voice_cfg": voice_cfg,
+        "speed_cfg": speed_cfg,
+        "pause_cfg": pause_cfg,
+        "visual_cfg": visual_cfg,
+        "visual_style": visual_cfg,
+        "style_cfg": visual_cfg,
+        "theme_cfg": visual_cfg,
+        "storyboard": None,
+        "design_brief": None,
+        "art_brief": None,
+        "output_filename": output_filename,
+        "out_filename": output_filename,
+    }
+
     script_data = _call_dynamic(
         agent1.run,
         mode=args.mode,
         user_input=clean_input,
-        duration_cfg=duration_cfg,
-        niche_cfg=niche_cfg,
-        visual_cfg=visual_cfg,
+        **common_kwargs,
     )
+    common_kwargs["script_data"] = script_data
 
     script_data = _call_dynamic(
         agent2.run,
-        script_data=script_data,
-        duration_cfg=duration_cfg,
-        voice_cfg=voice_cfg,
-        speed_cfg=speed_cfg,
-        pause_cfg=pause_cfg,
+        **common_kwargs,
     )
+    common_kwargs["script_data"] = script_data
 
     if has_storyboard:
         storyboard = _call_dynamic(
             agent_sb.run,
-            script_data=script_data,
-            niche_cfg=niche_cfg,
-            visual_cfg=visual_cfg,
+            **common_kwargs,
         )
+        common_kwargs["storyboard"] = storyboard
 
     design_brief = _call_dynamic(
         agent_art.run,
-        script_data=script_data,
-        niche_cfg=niche_cfg,
-        visual_cfg=visual_cfg,
-        storyboard=storyboard,
+        **common_kwargs,
     )
+    common_kwargs["design_brief"] = design_brief
+    common_kwargs["art_brief"] = design_brief
 
     _call_dynamic(
         agent_coder.run,
-        script_data=script_data,
-        niche_cfg=niche_cfg,
-        visual_cfg=visual_cfg,
-        storyboard=storyboard,
-        design_brief=design_brief,
+        **common_kwargs,
     )
 
     render_ok = _call_dynamic(
         agent_qa.run,
-        script_data=script_data,
-        niche_cfg=niche_cfg,
-        visual_cfg=visual_cfg,
-        storyboard=storyboard,
-        design_brief=design_brief,
-        output_filename=output_filename,
+        **common_kwargs,
     )
 
     if not render_ok or not out_video_path.exists():
@@ -168,9 +174,7 @@ def main():
 
     _call_dynamic(
         agent_meta.run,
-        script_data=script_data,
-        niche_cfg=niche_cfg,
-        output_filename=output_filename,
+        **common_kwargs,
     )
 
     print(f"=== SELESAI! Video berhasil dirender ke: {out_video_path} ===")
