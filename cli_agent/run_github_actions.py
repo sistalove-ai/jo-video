@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import random
 import argparse
 import inspect
 from pathlib import Path
@@ -39,6 +40,56 @@ def _init_llm_client():
     raise RuntimeError("Client AI (FreeLLMRouter / GeminiClient / genai) tidak ditemukan di main_autovisual.py")
 
 
+def _resolve_visual_style(niche_cfg: dict, visual_mode: str) -> dict:
+    # Cek fungsi pemilih gaya visual jika tersedia di main_autovisual.py
+    for fn_name in ("select_visual_style", "pick_visual_style", "get_visual_style", "choose_visual_style"):
+        fn = getattr(studio, fn_name, None)
+        if callable(fn):
+            try:
+                res = fn(niche_cfg, visual_mode)
+                if isinstance(res, dict) and "desc" in res:
+                    return res
+            except Exception:
+                pass
+
+    # Cek dictionary VISUAL_STYLES / VISUAL_PRESETS / STYLES di main_autovisual.py
+    styles_dict = (
+        getattr(studio, "VISUAL_STYLES", None)
+        or getattr(studio, "VISUAL_PRESETS", None)
+        or getattr(studio, "AUTO_VISUAL_STYLES", None)
+        or {}
+    )
+
+    chosen = None
+    if isinstance(styles_dict, dict) and styles_dict:
+        style_list = list(styles_dict.values())
+        if visual_mode == "1":
+            preset_key = niche_cfg.get("default_style") or niche_cfg.get("visual_style")
+            if preset_key and preset_key in styles_dict:
+                chosen = dict(styles_dict[preset_key])
+            else:
+                chosen = dict(style_list[0])
+        else:
+            chosen = dict(random.choice(style_list))
+    elif isinstance(styles_dict, list) and styles_dict:
+        chosen = dict(styles_dict[0] if visual_mode == "1" else random.choice(styles_dict))
+    else:
+        chosen = dict(niche_cfg)
+
+    # Pastikan key wajib 'name', 'desc', 'bg', 'accent' selalu tersedia agar tidak KeyError
+    chosen.setdefault("name", niche_cfg.get("name", "Modern Clean Motion"))
+    chosen.setdefault(
+        "desc",
+        niche_cfg.get("desc")
+        or niche_cfg.get("prompt")
+        or niche_cfg.get("style")
+        or "Modern high-contrast vector motion graphics with dynamic typography and clean layouts",
+    )
+    chosen.setdefault("bg", niche_cfg.get("bg", "#0F172A"))
+    chosen.setdefault("accent", niche_cfg.get("accent", "#FACC15"))
+    return chosen
+
+
 def main():
     parser = argparse.ArgumentParser(description="GitHub Actions Non-Interactive Runner for AI Remotion Studio")
     parser.add_argument("--mode", default="1", help="1=AI Auto-Generate dari Topik, 2=Custom Script")
@@ -63,12 +114,7 @@ def main():
     speed_cfg = speeds.get(args.speed, speeds.get("2", {"rate": "+0%"}))
     pause_cfg = pauses.get(args.pause, pauses.get("3", {"seconds": 0.7}))
 
-    if hasattr(studio, "select_visual_style"):
-        visual_cfg = studio.select_visual_style(niche_cfg, args.visual_mode)
-    elif hasattr(studio, "pick_visual_style"):
-        visual_cfg = studio.pick_visual_style(niche_cfg, args.visual_mode)
-    else:
-        visual_cfg = niche_cfg
+    visual_cfg = _resolve_visual_style(niche_cfg, args.visual_mode)
 
     clean_input = args.topic.strip()
     if not clean_input:
@@ -79,10 +125,11 @@ def main():
     output_filename = f"{safe_slug}_{duration_cfg.get('seconds', 30)}s.mp4"
     out_video_path = OUT_DIR / output_filename
 
-    print(f"=== MEMULAI RENDER GITHUB ACTIONS (v2) ===")
+    print(f"=== MEMULAI RENDER GITHUB ACTIONS (v3) ===")
     print(f"Topik   : {clean_input[:60]}")
     print(f"Durasi  : {duration_cfg.get('label', duration_cfg.get('seconds'))}")
     print(f"Niche   : {niche_cfg.get('name')}")
+    print(f"Visual  : {visual_cfg.get('name')}")
     print(f"Suara   : {voice_cfg.get('id')}")
     print(f"Output  : {output_filename}")
 
